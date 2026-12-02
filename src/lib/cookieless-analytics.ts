@@ -1,17 +1,21 @@
 /**
- * Optional GoatCounter hook.
+ * GoatCounter pageviews and click events.
  *
- * GoatCounter.com is a donation-supported hosted service, free for reasonable
- * public use including small-to-medium businesses, with no card required.
- * Automated signup is not allowed, so this code only loads GoatCounter when
- * VITE_GOATCOUNTER_CODE is provided at build time.
+ * The public site code is nextrend-wmp
+ * (https://nextrend-wmp.goatcounter.com/count). Bolt hosting cannot reliably
+ * set build env vars, and .env files are gitignored, so an unset or empty
+ * VITE_GOATCOUNTER_CODE uses that code. Set the variable to another site code
+ * to override it, or to `off` to load nothing.
  *
- * There is no first-party /collect beacon. Until the site code is set, no
- * analytics requests are made.
+ * There is no first-party /collect beacon.
  */
+
+const DEFAULT_GOATCOUNTER_CODE = 'nextrend-wmp';
 
 function goatCounterCode(): string {
   const code = (import.meta.env.VITE_GOATCOUNTER_CODE as string | undefined)?.trim() ?? '';
+  if (!code) return DEFAULT_GOATCOUNTER_CODE;
+  if (/^off$/i.test(code)) return '';
   if (!/^[a-z0-9-]+$/i.test(code)) return '';
   return code;
 }
@@ -46,7 +50,7 @@ function loadGoatCounter(code: string): void {
   document.head.appendChild(script);
 }
 
-/** Count a click as a GoatCounter event. No-op when the site code is unset. */
+/** Count a click as a GoatCounter event. No-op when analytics is off. */
 export function trackGoatEvent(path: string): void {
   if (typeof window === 'undefined' || !goatCounterCode()) return;
   const count = goatCounterApi()?.count;
