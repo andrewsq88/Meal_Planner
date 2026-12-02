@@ -2,6 +2,9 @@
 
 interface Window {
   __mealplanHistoryWrapped?: boolean;
+  goatcounter?: {
+    count?: (vars?: { path?: string; event?: boolean }) => void;
+  };
   atOptions?: {
     key: string;
     format: string;
