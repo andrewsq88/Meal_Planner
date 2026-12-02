@@ -13,6 +13,7 @@ import {
   type BannerPlacement,
 } from '../lib/adsterra';
 import { useAdConsent } from '../hooks/useAdConsent';
+import { useNoFillCollapse } from '../hooks/useNoFillCollapse';
 import { adsEnabled } from '../lib/ads-enabled';
 
 const NEAR_VIEWPORT = '200px 0px';
@@ -107,21 +108,26 @@ export function useGuideBanners(pathname: string): boolean {
 
 export function GuideBanner({ index, narrow, pathname }: { index: 0 | 1; narrow: boolean; pathname: string }) {
   const consent = useAdConsent();
-  if (!adsEnabled() || isAdRouteBlocked(pathname) || consent === 'rejected') return null;
+  const show = adsEnabled() && !isAdRouteBlocked(pathname) && consent === 'accepted';
+  const { ref, collapsed } = useNoFillCollapse(show);
+  if (!show) return null;
   const banner = guideBanners(narrow)[index];
 
   return (
     <section
+      ref={ref}
       data-ad-slot={banner.slot}
       data-ad-unit={banner.unitId}
       data-guide-ad={String(index + 1)}
+      data-ad-collapsed={collapsed ? 'true' : 'false'}
+      aria-hidden={collapsed ? true : undefined}
       style={{
         position: 'relative',
         zIndex: 0,
-        height: reservedSlotHeight(banner.height),
+        height: collapsed ? 0 : reservedSlotHeight(banner.height),
         overflow: 'hidden',
-        marginTop: 24,
-        marginBottom: 24,
+        marginTop: collapsed ? 0 : 24,
+        marginBottom: collapsed ? 0 : 24,
       }}
     >
       <p

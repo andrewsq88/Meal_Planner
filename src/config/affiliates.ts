@@ -95,6 +95,14 @@ export const GUIDE_AFFILIATE_PLACEMENTS: Partial<
   },
 };
 
+/**
+ * One sponsored button on /links. Swap the URL here.
+ * Set enabled to false to remove the button from the page.
+ */
+export const SOCIAL_SMARTLINK_ENABLED = true;
+
+export const SOCIAL_SMARTLINK_URL = 'https://asiafilm.org/4/a0401550c42f41dfd94cf8b29e3f3aab';
+
 const UPGRADE_ROUTE = /\/upgrade(?:\/|$|\?|#)/i;
 
 /** Auth, account, payment, checkout, and upgrade routes stay free of units. */

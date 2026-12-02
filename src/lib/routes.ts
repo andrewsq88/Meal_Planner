@@ -15,6 +15,10 @@ export function isStartPath(pathname: string): boolean {
   return normalizePath(pathname) === '/start';
 }
 
+export function isLinksPath(pathname: string): boolean {
+  return normalizePath(pathname) === '/links';
+}
+
 export function isSignupPath(pathname: string): boolean {
   const path = normalizePath(pathname);
   return path === '/signup' || path === '/sign-up';
@@ -44,6 +48,7 @@ export function isAuthOrPaymentPath(pathname: string): boolean {
  */
 const PUBLIC_CONTENT = new Set([
   '/start',
+  '/links',
   '/privacy',
   '/terms',
   '/cookies',

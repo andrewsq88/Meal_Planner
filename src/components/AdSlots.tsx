@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AD_LABEL_GAP,
   AD_LABEL_HEIGHT,
@@ -14,6 +14,7 @@ import {
   type BannerPlacement,
 } from '../lib/adsterra';
 import { useAdConsent } from '../hooks/useAdConsent';
+import { useNoFillCollapse } from '../hooks/useNoFillCollapse';
 import { adsEnabled } from '../lib/ads-enabled';
 
 const NEAR_VIEWPORT = '200px 0px';
@@ -144,10 +145,62 @@ function mountBanner(banner: BannerPlacement): Promise<void> {
   });
 }
 
+function AdSection({
+  slot,
+  unitId,
+  width,
+  height,
+  maxWidth = '100%',
+  marginTop = 0,
+  children,
+}: {
+  slot: string;
+  unitId?: string;
+  width: number | string;
+  height: number;
+  maxWidth?: number | string;
+  marginTop?: number;
+  children?: ReactNode;
+}) {
+  const { ref, collapsed } = useNoFillCollapse(true);
+  return (
+    <section
+      ref={ref}
+      data-ad-slot={slot}
+      data-ad-unit={unitId}
+      data-ad-collapsed={collapsed ? 'true' : 'false'}
+      aria-hidden={collapsed ? true : undefined}
+      style={{
+        position: 'relative',
+        zIndex: 0,
+        height: collapsed ? 0 : reservedSlotHeight(height),
+        overflow: 'hidden',
+        marginTop: collapsed ? 0 : marginTop,
+      }}
+    >
+      <AdvertisementLabel />
+      <div
+        data-ad-frame
+        style={{
+          width,
+          maxWidth,
+          height,
+          margin: '0 auto',
+          overflow: 'hidden',
+        }}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
 /**
  * Native sits under the planner. Then 300x250, then either 320x50 (under 768px)
  * or 728x90. Banners mount one after another because they share atOptions.
  * Slots stay in normal flow, above the footer, so they do not cover a CTA or the sign-up dialog.
+ * Nothing is rendered until ad consent is accepted. An empty slot collapses after it has had
+ * time to fill, so a missed creative does not leave a blank box.
  */
 export function AdSlots() {
   const allowed = useAdsAllowed() && adsEnabled();
@@ -190,59 +243,28 @@ export function AdSlots() {
     };
   }, [allowed, consent, narrow]);
 
-  if (!allowed || consent === 'rejected') return null;
+  if (!allowed || consent !== 'accepted') return null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6" style={{ marginTop: 32 }}>
-      <section
-        data-ad-slot={NATIVE_SLOT.slot}
-        style={{
-          position: 'relative',
-          zIndex: 0,
-          height: reservedSlotHeight(NATIVE_SLOT.frameHeight),
-          overflow: 'hidden',
-        }}
+      <AdSection
+        slot={NATIVE_SLOT.slot}
+        width="100%"
+        maxWidth={728}
+        height={NATIVE_SLOT.frameHeight}
       >
-        <AdvertisementLabel />
-        <div
-          data-ad-frame
-          style={{
-            width: '100%',
-            maxWidth: 728,
-            height: NATIVE_SLOT.frameHeight,
-            margin: '0 auto',
-            overflow: 'hidden',
-          }}
-        >
-          <div id={NATIVE_SLOT.containerId} />
-        </div>
-      </section>
+        <div id={NATIVE_SLOT.containerId} />
+      </AdSection>
 
       {banners.map((banner) => (
-        <section
+        <AdSection
           key={banner.slot}
-          data-ad-slot={banner.slot}
-          data-ad-unit={banner.unitId}
-          style={{
-            position: 'relative',
-            zIndex: 0,
-            height: reservedSlotHeight(banner.height),
-            overflow: 'hidden',
-            marginTop: 16,
-          }}
-        >
-          <AdvertisementLabel />
-          <div
-            data-ad-frame
-            style={{
-              width: banner.width,
-              maxWidth: '100%',
-              height: banner.height,
-              margin: '0 auto',
-              overflow: 'hidden',
-            }}
-          />
-        </section>
+          slot={banner.slot}
+          unitId={banner.unitId}
+          width={banner.width}
+          height={banner.height}
+          marginTop={16}
+        />
       ))}
     </div>
   );

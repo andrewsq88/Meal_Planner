@@ -11,3 +11,7 @@ no analytics pageviews are sent.
 
 There is no first-party `/collect` beacon and no Netlify Function for
 analytics.
+
+The script counts a pageview on load. Clicks on the /links page call
+`goatcounter.count({ path, event: true })` for `sponsored-click`, `cta-app`,
+and each outbound NexTrend link (`outbound-lushlands`, `outbound-daily-pulse`).
