@@ -12,6 +12,8 @@ import {
   ADVERTISE_TITLE,
   HOME_DESCRIPTION,
   HOME_TITLE,
+  LINKS_DESCRIPTION,
+  LINKS_TITLE,
   START_DESCRIPTION,
   START_TITLE,
   contactPageNode,
@@ -22,13 +24,11 @@ import {
 import { CANONICAL_ORIGIN, isKnownPath } from '../src/lib/routes.ts';
 import { LEGAL_PAGES } from '../src/content/legal.ts';
 
-function adsEnabledFromEnv() {
-  const value = String(process.env.VITE_ADS_ENABLED || '').trim().toLowerCase();
-  if (!value) return true;
-  return value !== 'false' && value !== '0' && value !== 'off' && value !== 'no';
-}
-
-const ADS_ENABLED = adsEnabledFromEnv();
+const AFFILIATE_FOOTER_DISCLOSURE =
+  'Some links and boxes on this site are advertisements. If you follow a labelled affiliate link and buy, we may earn a commission, at no extra cost to you.';
+const PLANTBC_GUIDE_BLURB =
+  'Recipes, a 30-day meal plan and shopping lists, as a paid digital download.';
+const PLANTBC_IMAGE = '/affiliates/plant-based-recipe-cookbook.webp';
 
 /**
  * Logged-out pages with real content. sitemap.xml is written from this list.
@@ -47,6 +47,13 @@ const PUBLIC_ROUTES = [
     loc: `${CANONICAL_ORIGIN}/start`,
     changefreq: 'monthly',
     priority: '0.4',
+  },
+  {
+    path: '/links',
+    loc: `${CANONICAL_ORIGIN}/links/`,
+    changefreq: 'monthly',
+    priority: '0.8',
+    links: true,
   },
   ...GUIDE_PAGES.map((guide) => ({
     path: guide.path,
@@ -243,6 +250,36 @@ function publicHead(route) {
       '<p style="font-size:2rem;font-weight:800;margin:0 0 1rem;">Weekly Meal Planner</p>',
     );
   }
+  if (route.links) {
+    const linksHead = replaceJsonLd(
+      applyDocumentHead(template, {
+        title: LINKS_TITLE,
+        description: LINKS_DESCRIPTION,
+        canonical: route.loc,
+      }),
+      [
+        ...siteGraph(CANONICAL_ORIGIN),
+        webPageNode(CANONICAL_ORIGIN, '/links/', LINKS_TITLE, LINKS_DESCRIPTION),
+        {
+          '@type': 'ItemList',
+          '@id': `${CANONICAL_ORIGIN}/links/#guides`,
+          name: 'Meal planning guides',
+          itemListOrder: 'https://schema.org/ItemListOrderAscending',
+          numberOfItems: GUIDE_PAGES.length,
+          itemListElement: GUIDE_PAGES.map((guide, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: guide.h1,
+            url: `${CANONICAL_ORIGIN}${guide.path}`,
+          })),
+        },
+      ],
+    );
+    return linksHead.replace(
+      '<h1>Weekly Meal Planner</h1>',
+      '<p style="font-size:2rem;font-weight:800;margin:0 0 1rem;">Weekly Meal Planner</p>',
+    );
+  }
   return replaceJsonLd(
     applyDocumentHead(template, {
       title: HOME_TITLE,
@@ -328,12 +365,9 @@ assert.match(home, /Weekly Menu/);
 assert.match(home, /Meal Suggestions/);
 assert.match(home, /Save your favorite meals/);
 assert.match(home, /Breakfast/);
-if (ADS_ENABLED) {
-  assert.match(home, /data-ad-slot="mp-native-below"/);
-} else {
-  assert.equal(home.includes('data-ad-slot'), false);
-  assert.equal(home.includes('Advertisement'), false);
-}
+// Slots mount only after ad consent, so prerendered HTML has no reserved boxes.
+assert.equal(home.includes('data-ad-slot'), false);
+assert.equal(home.includes('Advertisement'), false);
 assert.match(notFoundHtml, /<h1[^>]*>Page not found<\/h1>/);
 assert.match(notFoundHtml, /Back to the weekly planner/);
 assert.match(notFoundHtml, /href="\/advertise"/);
@@ -356,6 +390,7 @@ assert.match(home, /<meta name="twitter:url" content="https:\/\/www\.weeklymealp
 assert.equal(home.includes('https://weeklymealplan.space'), false);
 assert.match(home, /google-site-verification" content="JsSnLl66a4rb7lyreNJ3dlcWuJrBZn02okHSsYhkGGg"/);
 assert.match(home, /http-equiv="Content-Security-Policy"/);
+assert.equal(/navigate-to/i.test(home), false);
 assert.match(home, /"@type":"Organization"/);
 assert.match(home, /"@type":"WebSite"/);
 assert.match(home, /"@type":"WebApplication"/);
@@ -432,6 +467,47 @@ assert.equal(/100K|sponsored recipes|ad performance/i.test(advertise), false);
 assert.equal(advertise.includes('data-route-robots="shell"'), false);
 assert.equal(/noindex/i.test(advertise), false);
 assert.equal(/gmail\.com/i.test(advertise), false);
+
+const links = rendered.get('/links');
+assert.ok(links);
+assert.equal((links.match(/<h1[\s>]/g) || []).length, 1);
+assert.match(links, /<h1[^>]*>Weekly Meal Plan<\/h1>/);
+assert.match(links, /Free weekly meal plans and recipes\./);
+assert.match(links, /href="\/start"/);
+assert.match(links, /data-cta="app"/);
+assert.match(links, />Start planning</);
+assert.match(links, /More from NexTrend/);
+assert.equal(links.includes('Explore our other sites'), false);
+assert.equal(/More from Andrew|>Andrew</i.test(links), false);
+assert.deepEqual(otherSiteLinks(links), [
+  'https://www.lushlandsmanagement.com/?utm_source=social&utm_medium=bio&utm_campaign=links',
+  'https://thedailypulse.space/?utm_source=social&utm_medium=bio&utm_campaign=links',
+]);
+assert.equal(links.includes('footer-2026-11'), false);
+assert.equal((links.match(/asiafilm\.org\/4\/a0401550c42f41dfd94cf8b29e3f3aab/g) || []).length, 1);
+assert.match(links, /rel="sponsored nofollow noopener noreferrer"/);
+assert.match(links, /target="_blank"/);
+assert.match(links, />Sponsored link</);
+assert.match(links, /Ad: offers from our advertising partner/);
+assert.equal(links.includes('data-ad-slot'), false);
+assert.equal(links.includes('Advertisement'), false);
+assert.equal(/injectSocialBar|bicea\.org\/14\//.test(links), false);
+assert.equal(/<script[^>]*src="https:\/\/gc\.zgo\.at/.test(links), false);
+assert.equal(/<script[^>]*src="https:\/\/bicea\.org/.test(links), false);
+assert.equal(/noindex/i.test(links), false);
+assert.match(links, /<link rel="canonical" href="https:\/\/www\.weeklymealplan\.space\/links\/" \/>/);
+for (const guide of GUIDE_PAGES) {
+  assert.ok(links.includes(`href="${guide.path}"`), guide.path);
+  assert.ok(links.includes(guide.description), guide.path);
+}
+assert.equal(home.includes('asiafilm.org'), false);
+assert.equal(start.includes('asiafilm.org'), false);
+assert.equal(home.includes('utm_campaign=links'), false);
+assert.equal(signup.includes('asiafilm.org'), false);
+assert.match(home, /script-src[^;]*https:\/\/gc\.zgo\.at/);
+assert.match(home, /connect-src[^;]*https:\/\/\*\.goatcounter\.com/);
+assert.equal(/script-src[^;]*goatcounter\.com/.test(home), false);
+assert.equal(/connect-src[^;]*gc\.zgo\.at/.test(home), false);
 
 for (const legal of LEGAL_PAGES) {
   const pageHtml = rendered.get(legal.path);
@@ -534,26 +610,81 @@ for (const guide of GUIDE_PAGES) {
       assert.equal(node.itemListElement[1].item, `https://www.weeklymealplan.space${guide.path}`);
     }
   }
-  assert.equal(/affiliate/i.test(pageHtml), false, guide.path);
+  const affiliateGuide = {
+    '/cheap-weekly-meal-plan': {
+      vendor: 'plantbc',
+      tid: 'cheap-plan',
+      image: PLANTBC_IMAGE,
+      beforeCard: 'A sample budget-friendly week',
+      afterCard: 'Budget-friendly shopping habits',
+    },
+    '/family-of-4-meal-plan': {
+      vendor: 'plantbc',
+      tid: 'wmp-family4',
+      image: PLANTBC_IMAGE,
+      blurb: PLANTBC_GUIDE_BLURB,
+      beforeCard: 'Sample weekly meal plan for a family of four',
+      afterCard: 'Tips for feeding four without stress',
+    },
+    '/weekly-breakfast-ideas': {
+      vendor: 'plantbc',
+      tid: 'wmp-breakfast',
+      image: PLANTBC_IMAGE,
+      blurb: PLANTBC_GUIDE_BLURB,
+      beforeCard: 'A sample weekly breakfast plan',
+      afterCard: 'Quick weekday breakfast ideas',
+    },
+    '/meal-prep-shopping-list': { vendor: 'jmrosa2', tid: 'meal-prep', image: '/affiliates/simple-slim-kitchen.webp' },
+    '/printable-weekly-meal-planner': { vendor: 'jmrosa2', tid: 'printable', image: '/affiliates/simple-slim-kitchen.webp' },
+    '/7-day-dinner-plan': { vendor: 'jmrosa2', tid: 'dinner-plan', image: '/affiliates/simple-slim-kitchen.webp' },
+  }[guide.path];
+  if (affiliateGuide) {
+    const hop = `https://hop.clickbank.net/?affiliate=asq88&amp;vendor=${affiliateGuide.vendor}&amp;tid=${affiliateGuide.tid}`;
+    assert.equal((pageHtml.match(/data-affiliate-unit=/g) || []).length, 1, guide.path);
+    assert.equal((pageHtml.match(/hop\.clickbank\.net/g) || []).length, 1, guide.path);
+    const other = affiliateGuide.vendor === 'jmrosa2' ? 'plantbc' : 'jmrosa2';
+    assert.ok(pageHtml.includes(`href="${hop}"`), `${guide.path} hop link`);
+    assert.ok(pageHtml.includes(`src="${affiliateGuide.image}"`), `${guide.path} image`);
+    assert.equal(pageHtml.includes(`vendor=${other}`), false, `${guide.path} single offer`);
+    assert.match(pageHtml, /rel="sponsored nofollow noopener"/);
+    assert.match(pageHtml, /target="_blank"/);
+    assert.match(pageHtml, /Partner pick · affiliate link/);
+    assert.match(pageHtml, /Partner link\. If you buy through it, we may earn a commission\./);
+    assert.match(pageHtml, /loading="lazy"/);
+    assert.equal(pageHtml.includes('Advertisement — affiliate link'), false, guide.path);
+    assert.equal(pageHtml.includes('simpleslimkitchen.com'), false, guide.path);
+    assert.equal(pageHtml.includes('plantbasedresource.com'), false, guide.path);
+    assert.equal(pageHtml.includes('plantbasedcookbook.com'), false, guide.path);
+    if (affiliateGuide.blurb) {
+      assert.ok(pageHtml.includes(affiliateGuide.blurb), `${guide.path} blurb`);
+      assert.equal(pageHtml.includes('200+ plant-based recipes'), false, `${guide.path} no swipe count`);
+    }
+    if (affiliateGuide.beforeCard) {
+      const cardAt = pageHtml.indexOf('data-affiliate-unit=');
+      const beforeAt = pageHtml.indexOf(affiliateGuide.beforeCard);
+      const afterAt = pageHtml.indexOf(affiliateGuide.afterCard);
+      assert.ok(beforeAt >= 0 && beforeAt < cardAt && cardAt < afterAt, `${guide.path} card position`);
+    }
+  } else {
+    assert.equal(pageHtml.includes('data-affiliate-unit'), false, guide.path);
+    assert.equal(pageHtml.includes('hop.clickbank.net'), false, guide.path);
+    assert.equal(pageHtml.includes('Partner pick'), false, guide.path);
+  }
+  assert.ok(pageHtml.includes(AFFILIATE_FOOTER_DISCLOSURE), `${guide.path} footer`);
+  assert.equal(/More from Andrew|>Andrew</i.test(pageHtml), false, guide.path);
+  assert.equal(/weight[- ]loss|slimming|fat[- ]burn|healthy weight/i.test(pageHtml), false, guide.path);
   assert.ok(pageHtml.includes(lead), guide.path);
   const buttonAt = pageHtml.search(new RegExp(`>${flexText(guide.buttonLabel)}</a>`));
   const footerAt = pageHtml.lastIndexOf('<footer');
   assert.ok(pageHtml.indexOf(lead) < buttonAt, `${guide.path} button`);
   const faqAt = pageHtml.indexOf('Frequently asked questions');
-  if (ADS_ENABLED) {
-    const slot1 = pageHtml.indexOf('data-ad-slot="mp-300x250"');
-    const slot2 = pageHtml.indexOf('data-ad-slot="mp-728x90"');
-    assert.ok(buttonAt < slot1 && slot1 < slot2 && slot2 < faqAt, `${guide.path} ad order`);
-    assert.match(pageHtml.slice(slot2, faqAt), /<h2/);
-    assert.equal((pageHtml.match(/data-ad-slot=/g) || []).length, 2, guide.path);
-    assert.equal(pageHtml.includes('mp-native-below'), false, guide.path);
-    assert.equal(pageHtml.includes('mp-320x50'), false, guide.path);
-    assert.equal((pageHtml.match(/Advertisement/g) || []).length, 2, guide.path);
-    assert.equal(pageHtml.slice(footerAt).includes('data-ad-slot'), false, guide.path);
-  } else {
-    assert.ok(buttonAt < faqAt, `${guide.path} button before faq`);
-    assert.equal(pageHtml.includes('data-ad-slot'), false, guide.path);
-    assert.equal(pageHtml.includes('Advertisement'), false, guide.path);
+  assert.ok(buttonAt < faqAt, `${guide.path} button before faq`);
+  assert.equal(pageHtml.includes('data-ad-slot'), false, guide.path);
+  assert.equal(pageHtml.includes('Advertisement'), false, guide.path);
+  assert.equal(pageHtml.slice(footerAt).includes('data-ad-slot'), false, guide.path);
+  if (affiliateGuide?.beforeCard) {
+    const card = pageHtml.indexOf('data-affiliate-unit=');
+    assert.ok(card < faqAt, `${guide.path} card before FAQ`);
   }
   assert.equal(/<script[^>]*src="https:\/\/bicea\.org/.test(pageHtml), false, guide.path);
   assert.equal(pageHtml.includes('[AD SLOT'), false, guide.path);
@@ -564,8 +695,58 @@ for (const guide of GUIDE_PAGES) {
   assert.equal(pageHtml.includes('Meal planning guides'), false, guide.path);
 }
 
+function hopHref(vendor, tid) {
+  return `https://hop.clickbank.net/?affiliate=asq88&amp;vendor=${vendor}&amp;tid=${tid}`;
+}
+
+const affiliateConfig = readFileSync(path.resolve('src/config/affiliates.ts'), 'utf8');
+assert.match(affiliateConfig, /export const JMROSA2_PLACEMENT_VENDOR: AffiliateId = 'jmrosa2'/);
+
+assert.equal((home.match(/data-affiliate-unit=/g) || []).length, 1);
+assert.ok(home.includes(hopHref('jmrosa2', 'planner')));
+assert.equal(home.includes('vendor=plantbc'), false);
+assert.match(home, /src="\/affiliates\/simple-slim-kitchen\.webp"/);
+assert.match(home, /width="1122"/);
+assert.match(home, /height="1402"/);
+assert.match(home, /loading="lazy"/);
+assert.equal(home.includes('simpleslimkitchen.com'), false);
+assert.equal(/weight[- ]loss|slimming|fat[- ]burn|healthy weight/i.test(home), false);
+assert.ok(home.includes(AFFILIATE_FOOTER_DISCLOSURE), 'home footer');
+assert.equal(home.includes('Advertisement — affiliate link'), false);
+
+assert.equal((start.match(/data-affiliate-unit=/g) || []).length, 1);
+assert.ok(start.includes(hopHref('jmrosa2', 'start')));
+assert.equal(start.includes('vendor=plantbc'), false);
+assert.match(start, /Partner pick · affiliate link/);
+assert.match(start, /src="\/affiliates\/simple-slim-kitchen\.webp"/);
+assert.equal(/weight[- ]loss|slimming|fat[- ]burn|healthy weight/i.test(start), false);
+assert.ok(start.includes(AFFILIATE_FOOTER_DISCLOSURE), 'start footer');
+assert.equal(start.includes('Advertisement — affiliate link'), false);
+
+for (const legalPath of ['/privacy', '/terms']) {
+  const legalHtml = rendered.get(legalPath);
+  assert.match(legalHtml, /<h2[^>]*>Affiliate links<\/h2>/);
+  assert.match(legalHtml, /may earn a commission/);
+  assert.equal(legalHtml.includes('hop.clickbank.net'), false, legalPath);
+  assert.equal(legalHtml.includes('data-affiliate-unit'), false, legalPath);
+  assert.equal(legalHtml.includes('Advertisement — affiliate link'), false, legalPath);
+  assert.ok(legalHtml.includes(AFFILIATE_FOOTER_DISCLOSURE), `${legalPath} footer`);
+}
+assert.equal(rendered.get('/cookies').includes('hop.clickbank.net'), false);
+assert.equal(rendered.get('/cookies').includes('data-affiliate-unit'), false);
+assert.equal(rendered.get('/cookies').includes('Advertisement — affiliate link'), false);
+assert.ok(rendered.get('/cookies').includes(AFFILIATE_FOOTER_DISCLOSURE), 'cookies footer');
+assert.ok(notFoundHtml.includes(AFFILIATE_FOOTER_DISCLOSURE), '404 footer');
+assert.equal(notFoundHtml.includes('hop.clickbank.net'), false);
+assert.equal(notFoundHtml.includes('data-affiliate-unit'), false);
+
 for (const html of [signup, checkout, billing]) {
   assert.match(html, /<div id="root"><\/div>/);
+  assert.equal(html.includes('hop.clickbank.net'), false);
+  assert.equal(html.includes('data-affiliate-unit'), false);
+  assert.equal(html.includes(AFFILIATE_FOOTER_DISCLOSURE), false);
+  assert.equal(html.includes('Advertisement — affiliate link'), false);
+  assert.equal(html.includes('Partner pick'), false);
   assert.equal(html.includes('data-ad-slot'), false);
   assert.equal(html.includes('Advertisement'), false);
   assert.equal(html.includes('Explore our other sites'), false);
@@ -575,6 +756,14 @@ for (const html of [signup, checkout, billing]) {
   assert.match(html, /data-route-robots="shell"/);
   assert.match(html, /google-site-verification/);
   assert.match(html, /Content-Security-Policy/);
+}
+
+for (const routePath of SPA_FALLBACK_ROUTES) {
+  const shellHtml = readFileSync(path.join(dist, routePath.replace(/^\//, ''), 'index.html'), 'utf8');
+  assert.equal(shellHtml.includes('data-ad-slot'), false, `${routePath} ads`);
+  assert.equal(shellHtml.includes('hop.clickbank.net'), false, `${routePath} affiliate`);
+  assert.equal(shellHtml.includes('data-affiliate-unit'), false, `${routePath} unit`);
+  assert.equal(/<script[^>]*src="https:\/\/bicea\.org/.test(shellHtml), false, `${routePath} ad script`);
 }
 
 const indexNowKey = 'aa07e5ec709905f895fcccc55555a4c9';
@@ -751,24 +940,28 @@ const seenTitles = new Set();
 const seenDescriptions = new Set();
 for (const route of PUBLIC_ROUTES) {
   const html = rendered.get(route.path);
-  const title = route.legal
-    ? route.legal.title
-    : route.guide
-      ? route.guide.title
-      : route.path === '/start'
-        ? START_TITLE
-        : route.path === '/advertise'
-          ? ADVERTISE_TITLE
-          : HOME_TITLE;
-  const description = route.legal
-    ? route.legal.description
-    : route.guide
-      ? route.guide.description
-      : route.path === '/start'
-        ? START_DESCRIPTION
-        : route.path === '/advertise'
-          ? ADVERTISE_DESCRIPTION
-          : HOME_DESCRIPTION;
+  const title = route.links
+    ? LINKS_TITLE
+    : route.legal
+      ? route.legal.title
+      : route.guide
+        ? route.guide.title
+        : route.path === '/start'
+          ? START_TITLE
+          : route.path === '/advertise'
+            ? ADVERTISE_TITLE
+            : HOME_TITLE;
+  const description = route.links
+    ? LINKS_DESCRIPTION
+    : route.legal
+      ? route.legal.description
+      : route.guide
+        ? route.guide.description
+        : route.path === '/start'
+          ? START_DESCRIPTION
+          : route.path === '/advertise'
+            ? ADVERTISE_DESCRIPTION
+            : HOME_DESCRIPTION;
   assert.equal(seenTitles.has(title), false, title);
   assert.equal(seenDescriptions.has(description), false, description);
   seenTitles.add(title);
@@ -786,8 +979,22 @@ for (const route of PUBLIC_ROUTES) {
       '@context': 'https://schema.org',
       '@graph': [...siteGraph(CANONICAL_ORIGIN), contactPageNode(CANONICAL_ORIGIN)],
     });
-  } else if (route.legal || route.path === '/start') {
+  } else if (route.legal || route.path === '/start' || route.links) {
     assertGraph(data, { webPage: true });
+    if (route.links) {
+      const list = data['@graph'].find((node) => node['@type'] === 'ItemList');
+      assert.ok(list);
+      assert.equal(list.numberOfItems, GUIDE_PAGES.length);
+      assert.equal(list.name, 'Meal planning guides');
+      assert.deepEqual(
+        list.itemListElement.map((item) => item.url),
+        GUIDE_PAGES.map((guide) => `${CANONICAL_ORIGIN}${guide.path}`),
+      );
+      const webPage = data['@graph'].find((node) => node['@type'] === 'WebPage');
+      assert.equal(webPage.url, `${CANONICAL_ORIGIN}/links/`);
+      assert.equal(webPage.name, LINKS_TITLE);
+      assert.equal(webPage.description, LINKS_DESCRIPTION);
+    }
   } else {
     assertGraph(data, { webApp: true });
   }

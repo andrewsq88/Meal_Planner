@@ -13,7 +13,7 @@ import {
   reservedSlotHeight,
   slotsForViewport,
 } from '../src/lib/adsterra.ts';
-import { isAuthOrPaymentPath, isSignInPath, isSignupPath, isStartPath } from '../src/lib/routes.ts';
+import { isAuthOrPaymentPath, isKnownPath, isLinksPath, isSignInPath, isSignupPath, isStartPath } from '../src/lib/routes.ts';
 
 const banners = [
   {
@@ -107,9 +107,16 @@ assert.equal(isSignInPath('/'), false);
 for (const path of ['/checkout', '/pay', '/billing', '/stripe/return', '/auth', '/login', '/signin', '/sign-in', '/signup', '/sign-up', '/register', '/account', '/account/billing', '/#/checkout']) {
   assert.equal(isAuthOrPaymentPath(path), true, path);
 }
-for (const path of ['/', '/start', '/start/', '/starting']) {
+for (const path of ['/', '/start', '/start/', '/starting', '/links', '/links/']) {
   assert.equal(isAuthOrPaymentPath(path), false, path);
 }
+assert.equal(isLinksPath('/links'), true);
+assert.equal(isLinksPath('/links/'), true);
+assert.equal(isLinksPath('/'), false);
+assert.equal(isKnownPath('/links'), true);
+assert.equal(isKnownPath('/links/'), true);
+assert.equal(isAdRouteBlocked('/links'), false);
+assert.equal(isAdRouteBlocked('/links/'), false);
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const meta = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
@@ -125,6 +132,11 @@ function directive(name) {
 const scriptSrc = directive('script-src');
 assert.equal(scriptSrc.includes('sha256-'), false);
 assert.match(scriptSrc, /'unsafe-inline'/);
+assert.match(scriptSrc, /https:\/\/gc\.zgo\.at(?:\s|$)/);
+assert.equal(scriptSrc.includes('goatcounter.com'), false);
+const connectSrc = directive('connect-src');
+assert.match(connectSrc, /https:\/\/\*\.goatcounter\.com(?:\s|$)/);
+assert.equal(connectSrc.includes('gc.zgo.at'), false);
 for (const name of ['script-src', 'frame-src', 'connect-src']) {
   assert.match(directive(name), /https:\/\/bicea\.org(?:\s|$)/, name);
 }

@@ -10,6 +10,11 @@ export const START_TITLE = "Plan Your Family's Meals for the Week";
 export const START_DESCRIPTION =
   'Lay out breakfast, lunch, and dinner across all seven days. Save meals you love and drop them onto the week in one click.';
 
+export const LINKS_TITLE = 'Weekly Meal Plan | Free Weekly Meal Plans and Recipes';
+
+export const LINKS_DESCRIPTION =
+  'Free weekly meal plans and recipes. Open guides for cheap weeks, families of four, breakfasts, dinners, meal prep, and a printable planner.';
+
 export function siteGraph(origin: string) {
   return [
     {

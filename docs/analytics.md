@@ -1,13 +1,19 @@
 # Analytics
 
-This site does not run analytics unless GoatCounter is enabled at build time.
+GoatCounter counts pageviews and a few clicks. The public site code is
+`nextrend-wmp`, so the count endpoint is
+`https://nextrend-wmp.goatcounter.com/count`.
 
-GoatCounter.com is donation-supported and free for reasonable public use,
-including small-to-medium businesses, with no card required to open an
-account. Automated account registration is not allowed, so a human must
-create the site and then set `VITE_GOATCOUNTER_CODE` to the site code at
-build time. Until that variable is set, no analytics script is loaded and
-no analytics pageviews are sent.
+Bolt hosting cannot reliably set build env vars, and `.env.*` files are
+gitignored. When `VITE_GOATCOUNTER_CODE` is unset or empty, the app uses
+`nextrend-wmp`. Set the variable to another site code to override that.
+Set `VITE_GOATCOUNTER_CODE=off` to load no analytics script and send no
+pageviews.
+
+The script is `https://gc.zgo.at/count.js`. It counts a pageview on load.
+Clicks on the /links page call `goatcounter.count({ path, event: true })`
+for `sponsored-click`, `cta-app`, and each outbound NexTrend link
+(`outbound-lushlands`, `outbound-daily-pulse`).
 
 There is no first-party `/collect` beacon and no Netlify Function for
 analytics.

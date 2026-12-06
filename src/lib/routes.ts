@@ -15,6 +15,10 @@ export function isStartPath(pathname: string): boolean {
   return normalizePath(pathname) === '/start';
 }
 
+export function isLinksPath(pathname: string): boolean {
+  return normalizePath(pathname) === '/links';
+}
+
 export function isSignupPath(pathname: string): boolean {
   const path = normalizePath(pathname);
   return path === '/signup' || path === '/sign-up';
@@ -24,6 +28,13 @@ export function isSignupPath(pathname: string): boolean {
 export function isSignInPath(pathname: string): boolean {
   const path = normalizePath(pathname);
   return path === '/login' || path === '/signin' || path === '/sign-in';
+}
+
+/** OAuth returns here. The shell is already a 200 auth route, and ads stay off. */
+export const AUTH_CALLBACK_PATH = '/auth/callback';
+
+export function isAuthCallbackPath(pathname: string): boolean {
+  return normalizePath(pathname) === AUTH_CALLBACK_PATH;
 }
 
 /**
@@ -45,6 +56,7 @@ export function isAuthOrPaymentPath(pathname: string): boolean {
 const PUBLIC_CONTENT = new Set([
   '/start',
   '/advertise',
+  '/links',
   '/privacy',
   '/terms',
   '/cookies',
