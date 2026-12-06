@@ -27,9 +27,10 @@ import { ConsentBanner } from './components/ConsentBanner';
 import { CookielessAnalytics } from './components/CookielessAnalytics';
 import { LegalPage } from './components/LegalPage';
 import { NotFoundPage } from './components/NotFoundPage';
+import { AdvertisePage } from './components/AdvertisePage';
 import { LinksPage } from './components/LinksPage';
 import { isAdRouteBlocked, locationKey } from './lib/adsterra';
-import { CANONICAL_ORIGIN, isAuthCallbackPath, isKnownPath, isLinksPath, isSignInPath, isSignupPath, isStartPath } from './lib/routes';
+import { CANONICAL_ORIGIN, isAdvertisePath, isAuthCallbackPath, isKnownPath, isLinksPath, isSignInPath, isSignupPath, isStartPath } from './lib/routes';
 import {
   OAUTH_MODE_KEY,
   OAUTH_SEARCH_KEY,
@@ -148,6 +149,7 @@ function AppContent({ initialPath }: { initialPath?: string }) {
   const legal = findLegalPage(pathname);
   const guide = findGuidePage(pathname);
   const onStart = isStartPath(pathname);
+  const onAdvertise = isAdvertisePath(pathname);
   const onLinks = isLinksPath(pathname);
   const onSignup = isSignupPath(pathname);
   const onSignIn = isSignInPath(pathname);
@@ -220,6 +222,9 @@ function AppContent({ initialPath }: { initialPath?: string }) {
     return <StartPage dark={dark} onToggleDark={toggleDark} pathname={pathname} />;
   }
 
+  if (onAdvertise) {
+    return <AdvertisePage dark={dark} onToggleDark={toggleDark} pathname={pathname} />;
+  }
   if (onLinks) {
     return <LinksPage dark={dark} onToggleDark={toggleDark} pathname={pathname} />;
   }

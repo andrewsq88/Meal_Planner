@@ -33,6 +33,7 @@ Open a meal to see the ingredients listed for it.
 - [Printable Weekly Meal Planner Layout + Example Week](https://www.weeklymealplan.space/printable-weekly-meal-planner): A printable weekly meal planner layout with breakfast, lunch, dinner, notes and a shopping list section, plus a filled-in example.
 - [Weekly Meal Plan links](https://www.weeklymealplan.space/links/): Free weekly meal plans and recipes, with guides for budget weeks, families, breakfasts, dinners, meal prep, and a printable planner.
 - [Sitemap](https://www.weeklymealplan.space/sitemap.xml): Public prerendered pages.
+- [Partner and Advertise](https://www.weeklymealplan.space/advertise): Partnership enquiries for food and cooking brands, caterers, restaurants, and affiliate or sponsorship partners. Email advertisers@weeklymealplan.space.
 
 ## Optional
 
