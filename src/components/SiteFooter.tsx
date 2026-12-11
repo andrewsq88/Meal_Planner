@@ -89,7 +89,7 @@ export function SiteFooter({ pathname, className, hideOtherSites = false }: Site
         {AFFILIATE_FOOTER_DISCLOSURE}
       </p>
       <p className="mt-3 text-center text-xs text-stone-600 dark:text-stone-300">
-        &copy; {new Date().getFullYear()} SQ Consultancy. All rights reserved.
+        &copy; {new Date().getFullYear()} SQ Consulting. All rights reserved.
       </p>
     </footer>
   );
