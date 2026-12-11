@@ -1,0 +1,117 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "weeklymealplan.space"
+        }
+      ],
+      "destination": "https://www.weeklymealplan.space/:path*",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/signup/:path+",
+      "destination": "/signup/index.html"
+    },
+    {
+      "source": "/sign-up/:path+",
+      "destination": "/sign-up/index.html"
+    },
+    {
+      "source": "/login/:path+",
+      "destination": "/login/index.html"
+    },
+    {
+      "source": "/signin/:path+",
+      "destination": "/signin/index.html"
+    },
+    {
+      "source": "/sign-in/:path+",
+      "destination": "/sign-in/index.html"
+    },
+    {
+      "source": "/register/:path+",
+      "destination": "/register/index.html"
+    },
+    {
+      "source": "/auth/:path+",
+      "destination": "/auth/index.html"
+    },
+    {
+      "source": "/account/:path+",
+      "destination": "/account/index.html"
+    },
+    {
+      "source": "/checkout/:path+",
+      "destination": "/checkout/index.html"
+    },
+    {
+      "source": "/pay/:path+",
+      "destination": "/pay/index.html"
+    },
+    {
+      "source": "/billing/:path+",
+      "destination": "/billing/index.html"
+    },
+    {
+      "source": "/stripe/:path+",
+      "destination": "/stripe/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        }
+      ]
+    },
+    {
+      "source": "/aa07e5ec709905f895fcccc55555a4c9.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    }
+  ]
+}
